@@ -93,6 +93,28 @@ class Font(ElementProxy):
         self._set_bool_prop("iCs", value)
 
     @property
+    def cs_size(self) -> Length | None:
+        """Complex-script font height in English Metric Units (EMU).
+
+        |None| indicates the size is inherited from the style hierarchy.
+        This is independent of :attr:`size`. Use :class:`docx.shared.Pt` to set the
+        size of complex-script characters, such as Arabic and Hebrew::
+
+            >>> font.cs_size = Pt(16)
+            >>> font.cs_size.pt
+            16.0
+        """
+        rPr = self._element.rPr
+        if rPr is None:
+            return None
+        return rPr.szCs_val
+
+    @cs_size.setter
+    def cs_size(self, emu: int | Length | None) -> None:
+        rPr = self._element.get_or_add_rPr()
+        rPr.szCs_val = None if emu is None else Emu(emu)
+
+    @property
     def double_strike(self) -> bool | None:
         """Read/write tri-state value.
 

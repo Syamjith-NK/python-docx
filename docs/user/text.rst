@@ -303,6 +303,18 @@ Typeface and size are set like this::
     >>> font.name = 'Calibri'
     >>> font.size = Pt(12)
 
+For complex-script characters such as Arabic or Hebrew, the separate font
+size can be set independently of the non-complex-script size::
+
+    >>> font.cs_size = Pt(16)
+    >>> font.cs_size.pt
+    16.0
+    >>> font.size.pt
+    12.0
+
+Assigning |None| to ``font.cs_size`` removes the directly-applied complex-script
+size so it can be inherited. It does not change ``font.size``.
+
 Many font properties are *tri-state*, meaning they can take the values
 |True|, |False|, and |None|. |True| means the property is "on", |False| means
 it is "off". Conceptually, the |None| value means "inherit". A run exists in

@@ -65,6 +65,7 @@ class CT_RPr(BaseOxmlElement):
     get_or_add_highlight: Callable[[], CT_Highlight]
     get_or_add_rFonts: Callable[[], CT_Fonts]
     get_or_add_sz: Callable[[], CT_HpsMeasure]
+    get_or_add_szCs: Callable[[], CT_HpsMeasure]
     get_or_add_vertAlign: Callable[[], CT_VerticalAlignRun]
     _add_rStyle: Callable[..., CT_String]
     _add_u: Callable[[], CT_Underline]
@@ -73,6 +74,7 @@ class CT_RPr(BaseOxmlElement):
     _remove_rFonts: Callable[[], None]
     _remove_rStyle: Callable[[], None]
     _remove_sz: Callable[[], None]
+    _remove_szCs: Callable[[], None]
     _remove_u: Callable[[], None]
     _remove_vertAlign: Callable[[], None]
 
@@ -137,6 +139,7 @@ class CT_RPr(BaseOxmlElement):
     webHidden = ZeroOrOne("w:webHidden", successors=_tag_seq[18:])
     color: CT_Color | None = ZeroOrOne("w:color", successors=_tag_seq[19:])
     sz: CT_HpsMeasure | None = ZeroOrOne("w:sz", successors=_tag_seq[24:])
+    szCs: CT_HpsMeasure | None = ZeroOrOne("w:szCs", successors=_tag_seq[25:])
     highlight: CT_Highlight | None = ZeroOrOne("w:highlight", successors=_tag_seq[26:])
     u: CT_Underline | None = ZeroOrOne("w:u", successors=_tag_seq[27:])
     vertAlign: CT_VerticalAlignRun | None = ZeroOrOne("w:vertAlign", successors=_tag_seq[32:])
@@ -285,6 +288,22 @@ class CT_RPr(BaseOxmlElement):
             return
         sz = self.get_or_add_sz()
         sz.val = value
+
+    @property
+    def szCs_val(self) -> Length | None:
+        """The value of `w:szCs/@w:val` or |None| if not present."""
+        szCs = self.szCs
+        if szCs is None:
+            return None
+        return szCs.val
+
+    @szCs_val.setter
+    def szCs_val(self, value: Length | None):
+        if value is None:
+            self._remove_szCs()
+            return
+        szCs = self.get_or_add_szCs()
+        szCs.val = value
 
     @property
     def u_val(self) -> WD_UNDERLINE | None:

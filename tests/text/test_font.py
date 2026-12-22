@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from typing import cast
 
 import pytest
 from _pytest.fixtures import FixtureRequest
 
+from docx import Document
 from docx.dml.color import ColorFormat
 from docx.enum.text import WD_COLOR, WD_UNDERLINE
 from docx.oxml.text.run import CT_R
@@ -101,6 +103,69 @@ class DescribeFont:
         font.size = value
 
         assert font._element.xml == expected_xml
+
+    @pytest.mark.parametrize(
+        ("r_cxml", "expected_value"),
+        [
+            ("w:r", None),
+            ("w:r/w:rPr", None),
+            ("w:r/w:rPr/w:sz{w:val=24}", None),
+            ("w:r/w:rPr/w:szCs{w:val=29}", Pt(14.5)),
+            ("w:r/w:rPr/(w:sz{w:val=24},w:szCs{w:val=32})", Pt(16)),
+        ],
+    )
+    def it_knows_its_cs_size(self, r_cxml: str, expected_value: Length | None):
+        font = Font(cast(CT_R, element(r_cxml)))
+        assert font.cs_size == expected_value
+
+    @pytest.mark.parametrize(
+        ("r_cxml", "value", "expected_r_cxml"),
+        [
+            ("w:r", Pt(14.5), "w:r/w:rPr/w:szCs{w:val=29}"),
+            ("w:r/w:rPr", Pt(12), "w:r/w:rPr/w:szCs{w:val=24}"),
+            (
+                "w:r/w:rPr/(w:sz{w:val=24},w:rtl)",
+                Pt(16),
+                "w:r/w:rPr/(w:sz{w:val=24},w:szCs{w:val=32},w:rtl)",
+            ),
+            (
+                "w:r/w:rPr/(w:sz{w:val=24},w:szCs{w:val=32})",
+                Pt(18),
+                "w:r/w:rPr/(w:sz{w:val=24},w:szCs{w:val=36})",
+            ),
+            (
+                "w:r/w:rPr/(w:sz{w:val=24},w:szCs{w:val=36},w:rtl)",
+                None,
+                "w:r/w:rPr/(w:sz{w:val=24},w:rtl)",
+            ),
+            ("w:r/w:rPr/w:sz{w:val=24}", None, "w:r/w:rPr/w:sz{w:val=24}"),
+        ],
+    )
+    def it_can_change_its_cs_size(self, r_cxml: str, value: Length | None, expected_r_cxml: str):
+        font = Font(cast(CT_R, element(r_cxml)))
+
+        font.cs_size = value
+
+        assert font.cs_size == value
+        assert font._element.xml == xml(expected_r_cxml)
+
+    def it_preserves_independent_cs_size_on_document_round_trip(self):
+        document = Document()
+        run = document.add_paragraph().add_run("Report 12 / الطلبات ١٢ / דו״ח")
+        run.font.size = Pt(12)
+        run.font.cs_size = Pt(16)
+        output = BytesIO()
+        document.save(output)
+        output.seek(0)
+
+        reopened = Document(output).paragraphs[0].runs[0]
+        assert reopened.font.size == Pt(12)
+        assert reopened.font.cs_size == Pt(16)
+        assert reopened.text == run.text
+
+        reopened.font.cs_size = None
+        assert reopened.font.size == Pt(12)
+        assert reopened.font.cs_size is None
 
     @pytest.mark.parametrize(
         ("r_cxml", "bool_prop_name", "expected_value"),
